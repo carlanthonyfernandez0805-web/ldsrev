@@ -1,0 +1,437 @@
+<!-- Paste into: Funnel/Website Settings > Footer Tracking Code -->
+<script>
+/* =========================================================================
+   LSD CLEANERS — shared scripts
+   Every block is guarded, so this one file can be loaded on every page.
+   ========================================================================= */
+(() => {
+  "use strict";
+
+  /* ---------- Gallery data (unchanged from the original build) ---------- */
+  const GALLERY_ITEMS = [
+    { category: "RESIDENTIAL CLEANING", image: "https://assets.cdn.filesafe.space/Fnt0EjaLpYLgFgaDG5Ib/media/6aaacda22e74dc361225907b.png" },
+    { category: "RESIDENTIAL CLEANING", image: "https://assets.cdn.filesafe.space/Fnt0EjaLpYLgFgaDG5Ib/media/6aaacda237639ce00ca38b1a.png" },
+    { category: "RESIDENTIAL CLEANING", image: "https://assets.cdn.filesafe.space/Fnt0EjaLpYLgFgaDG5Ib/media/6aaacd9c9f8b31b6ab48455e.png" },
+    { category: "DEEP CLEANING", image: "https://files.leadconnectorhq.com/file/6b0dd55166f2f87a8185dac7/professional-lobby-floor-cleaning-1.png" },
+    { category: "DEEP CLEANING", image: "https://assets.cdn.filesafe.space/Fnt0EjaLpYLgFgaDG5Ib/media/6aaacda2c71fc44c09cdc602.png" },
+    { category: "DEEP CLEANING", image: "https://assets.cdn.filesafe.space/Fnt0EjaLpYLgFgaDG5Ib/media/6aaacd9e42c38177da6e5950.png" },
+    { category: "POST-RENOVATION", image: "https://assets.cdn.filesafe.space/Fnt0EjaLpYLgFgaDG5Ib/media/6aaacd9537639ce00ca38943.png" },
+    { category: "POST-RENOVATION", image: "https://assets.cdn.filesafe.space/Fnt0EjaLpYLgFgaDG5Ib/media/6aaacd9579b04f9048f2bb99.png" },
+    { category: "POST-RENOVATION", image: "https://assets.cdn.filesafe.space/Fnt0EjaLpYLgFgaDG5Ib/media/6aaacd9537639ce00ca3894d.png" },
+    { category: "POST-RENOVATION", image: "https://assets.cdn.filesafe.space/Fnt0EjaLpYLgFgaDG5Ib/media/6aaacd9c37639ce00ca38a3c.png" },
+    { category: "POST-RENOVATION", image: "https://assets.cdn.filesafe.space/Fnt0EjaLpYLgFgaDG5Ib/media/6aaacd9f9f8b31b6ab4845d8.png" }
+  ];
+
+  /* ---------- Residential pricing (unchanged) ---------- */
+  const RES_SETTINGS = {
+    baseSquareFeet: 1500,
+    maxInstantEstimateSquareFeet: 3000,
+    bathroomsIncluded: 2,
+    roundUpIncrementCad: 5,
+    services: {
+      weekly:   { minCad: 200, base1500Cad: 275, extraBathroomCad: 25 },
+      biweekly: { minCad: 215, base1500Cad: 290, extraBathroomCad: 25 },
+      monthly:  { minCad: 235, base1500Cad: 315, extraBathroomCad: 25 },
+      deep:     { minCad: 300, base1500Cad: 380, extraBathroomCad: 40 },
+      move:     { minCad: 325, base1500Cad: 450, extraBathroomCad: 40 },
+      post:     { quoteOnly: true }
+    }
+  };
+
+  function calcResidential(serviceId, areaSqFt, bathroomUnits) {
+    const svc = RES_SETTINGS.services[serviceId];
+    if (!svc || svc.quoteOnly || areaSqFt > RES_SETTINGS.maxInstantEstimateSquareFeet) return null;
+    if (!Number.isSafeInteger(areaSqFt) || areaSqFt <= 0 || !Number.isFinite(bathroomUnits) || bathroomUnits < 0 || !Number.isInteger(bathroomUnits * 2)) return null;
+    const sizePrice = (svc.base1500Cad * areaSqFt) / RES_SETTINGS.baseSquareFeet;
+    const beforeBath = Math.max(svc.minCad, sizePrice);
+    const extraBath = Math.max(0, bathroomUnits - RES_SETTINGS.bathroomsIncluded) * svc.extraBathroomCad;
+    return Math.ceil(((beforeBath + extraBath) - 1e-9) / RES_SETTINGS.roundUpIncrementCad) * RES_SETTINGS.roundUpIncrementCad;
+  }
+
+  /* ---------- Commercial pricing (unchanged) ---------- */
+  const COM_RATES = {
+    minimumCents: 18000,
+    hstPercent: 13,
+    properties: [
+      { id: "office", name: "Office", rates: ["0.0360","0.0380","0.0400","0.0420","0.0460","0.0520","0.0850","0.1150"] },
+      { id: "coworking", name: "Co-working space", rates: ["0.0450","0.0475","0.0500","0.0525","0.0575","0.0650","0.0850","0.1300"] },
+      { id: "retail", name: "Retail / showroom", rates: ["0.0450","0.0475","0.0500","0.0525","0.0575","0.0650","0.0850","0.1300"] },
+      { id: "common", name: "Common areas", rates: ["0.0450","0.0475","0.0500","0.0525","0.0575","0.0650","0.0850","0.1300"] },
+      { id: "gym", name: "Gym / fitness", rates: ["0.0405","0.04275","0.0450","0.04725","0.05175","0.0585","0.0900","0.1200"] },
+      { id: "clinic", name: "Clinic, non-clinical", rates: ["0.0540","0.0570","0.0600","0.0630","0.0690","0.0780","0.0950","0.1500"] },
+      { id: "restaurant", name: "Restaurant / cafe", rates: ["0.0585","0.06175","0.0650","0.06825","0.07475","0.0845","0.1050","0.1600"] },
+      { id: "salon", name: "Salon / spa", rates: ["0.0495","0.05225","0.0550","0.05775","0.06325","0.0715","0.0900","0.1400"] },
+      { id: "warehouse", name: "Warehouse", rates: ["0.0288","0.0304","0.0320","0.0336","0.0368","0.0416","0.0750","0.1050"] }
+    ],
+    frequencies: [
+      { id: "daily", label: "Daily (5x / week)", visits: 20 },
+      { id: "three", label: "3x per week", visits: 13 },
+      { id: "twice", label: "2x per week", visits: 8 },
+      { id: "weekly", label: "Weekly (1x / week)", visits: 4 },
+      { id: "biweekly", label: "Every 2 weeks", visits: 2 },
+      { id: "monthly", label: "Monthly (1x / month)", visits: 1 },
+      { id: "one", label: "One-time (single visit)", visits: null },
+      { id: "deep", label: "Deep clean (single visit)", visits: null }
+    ]
+  };
+
+  /* ===================================================================== */
+
+  function initHeader(root) {
+    const menuBtn = root.querySelector("#dk-menu-toggle");
+    const drawer = root.querySelector("#dk-mobile-drawer");
+    if (!menuBtn || !drawer) return;
+
+    menuBtn.addEventListener("click", () => {
+      const isOpen = drawer.classList.toggle("open");
+      menuBtn.setAttribute("aria-expanded", String(isOpen));
+    });
+    drawer.querySelectorAll("a").forEach(link => {
+      link.addEventListener("click", () => {
+        drawer.classList.remove("open");
+        menuBtn.setAttribute("aria-expanded", "false");
+      });
+    });
+  }
+
+  /* ---------- Hero video: muted autoplay + a real mute toggle ----------
+     The old build forced sound on and tried to unlock audio on first click,
+     which is what made the video impossible to mute. It now starts muted
+     (the only way autoplay is allowed anyway) with a visible unmute button. */
+  function initHeroVideo(root) {
+    const card = root.querySelector("#lsd-hero-card");
+    const video = root.querySelector("#lsd-hero-video");
+    if (!card || !video) return;
+
+    const muteBtn = root.querySelector("#lsd-mute-btn");
+    const overlay = root.querySelector("#lsd-play-overlay");
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    video.muted = true;
+    video.setAttribute("muted", "");
+    video.playsInline = true;
+
+    function syncPausedState() {
+      card.classList.toggle("is-paused", video.paused);
+    }
+
+    if (reduceMotion) {
+      video.autoplay = false;
+      video.pause();
+    } else {
+      const attempt = video.play();
+      if (attempt && typeof attempt.catch === "function") attempt.catch(() => {});
+    }
+    syncPausedState();
+
+    video.addEventListener("play", syncPausedState);
+    video.addEventListener("pause", syncPausedState);
+
+    function togglePlay() {
+      if (video.paused) {
+        const p = video.play();
+        if (p && typeof p.catch === "function") p.catch(() => {});
+      } else {
+        video.pause();
+      }
+    }
+
+    video.addEventListener("click", togglePlay);
+    if (overlay) overlay.addEventListener("click", togglePlay);
+
+    if (muteBtn) {
+      const paint = () => {
+        const on = !video.muted;
+        muteBtn.classList.toggle("is-unmuted", on);
+        muteBtn.setAttribute("aria-pressed", String(on));
+        muteBtn.setAttribute("aria-label", on ? "Mute video" : "Unmute video");
+        muteBtn.title = on ? "Mute video" : "Unmute video";
+      };
+      muteBtn.addEventListener("click", event => {
+        event.stopPropagation();
+        video.muted = !video.muted;
+        if (!video.muted) {
+          video.volume = 1.0;
+          if (video.paused) {
+            const p = video.play();
+            if (p && typeof p.catch === "function") p.catch(() => {});
+          }
+        }
+        paint();
+      });
+      video.addEventListener("volumechange", paint);
+      paint();
+    }
+  }
+
+  /* ---------- Filterable gallery (Before & After page) ---------- */
+  function initGallery(root) {
+    const grid = root.querySelector("#dk-gallery-grid");
+    if (!grid) return;
+    const buttons = root.querySelectorAll(".filter-btn");
+
+    function render(filter) {
+      const list = filter === "ALL" ? GALLERY_ITEMS : GALLERY_ITEMS.filter(item => item.category === filter);
+      grid.innerHTML = list.map(item => `
+        <figure class="gallery-tile">
+          <div class="gallery-media">
+            <img src="${item.image}" alt="${item.category}" loading="lazy">
+          </div>
+          <span class="gallery-tag">${item.category}</span>
+        </figure>
+      `).join("");
+    }
+
+    buttons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        buttons.forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        render(btn.dataset.filter);
+      });
+    });
+    render("ALL");
+  }
+
+  /* ---------- Client logo marquee ----------
+     Duplicates the logo row once so the CSS loop has no visible seam. */
+  function initLogoMarquee(root) {
+    const track = root.querySelector("#lsd-logo-track");
+    if (!track || track.dataset.cloned) return;
+    track.dataset.cloned = "1";
+
+    const originals = Array.from(track.children);
+    originals.forEach(node => {
+      const clone = node.cloneNode(true);
+      clone.setAttribute("aria-hidden", "true");
+      track.appendChild(clone);
+    });
+  }
+
+  /* ---------- Customer review carousel ---------- */
+  function initReviewSlider(root) {
+    const slider = root.querySelector("#lsd-rev-slider");
+    if (!slider) return;
+
+    const track = slider.querySelector(".rev-track");
+    const slides = Array.from(track.querySelectorAll(".rev-slide"));
+    const prev = slider.querySelector(".rev-nav.prev");
+    const next = slider.querySelector(".rev-nav.next");
+    const dotWrap = root.querySelector("#lsd-rev-dots");
+    if (!track || slides.length === 0) return;
+
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let timer = null;
+
+    function step() {
+      return slides.length > 1 ? slides[1].offsetLeft - slides[0].offsetLeft : track.clientWidth;
+    }
+
+    function currentIndex() {
+      const s = step();
+      return s > 0 ? Math.round(track.scrollLeft / s) : 0;
+    }
+
+    function goTo(index) {
+      const max = slides.length - 1;
+      const clamped = Math.max(0, Math.min(max, index));
+      track.scrollTo({ left: clamped * step(), behavior: reduceMotion ? "auto" : "smooth" });
+    }
+
+    function paintDots() {
+      if (!dotWrap) return;
+      const active = currentIndex();
+      Array.from(dotWrap.children).forEach((dot, i) => {
+        dot.classList.toggle("active", i === active);
+        dot.setAttribute("aria-current", i === active ? "true" : "false");
+      });
+    }
+
+    if (dotWrap) {
+      dotWrap.innerHTML = slides.map((_, i) =>
+        `<button class="rev-dot" type="button" aria-label="Go to review ${i + 1}"></button>`
+      ).join("");
+      Array.from(dotWrap.children).forEach((dot, i) => {
+        dot.addEventListener("click", () => {
+          goTo(i);
+          restart();
+        });
+      });
+    }
+
+    if (prev) prev.addEventListener("click", () => { goTo(currentIndex() - 1); restart(); });
+    if (next) next.addEventListener("click", () => { goTo(currentIndex() + 1); restart(); });
+
+    track.addEventListener("scroll", () => {
+      window.requestAnimationFrame(paintDots);
+    }, { passive: true });
+
+    function advance() {
+      const atEnd = track.scrollLeft + track.clientWidth >= track.scrollWidth - 4;
+      if (atEnd) {
+        track.scrollTo({ left: 0, behavior: reduceMotion ? "auto" : "smooth" });
+      } else {
+        goTo(currentIndex() + 1);
+      }
+    }
+
+    function start() {
+      if (reduceMotion) return;
+      timer = window.setInterval(advance, 5500);
+    }
+
+    function stop() {
+      if (timer) window.clearInterval(timer);
+      timer = null;
+    }
+
+    function restart() {
+      stop();
+      start();
+    }
+
+    slider.addEventListener("mouseenter", stop);
+    slider.addEventListener("mouseleave", start);
+    slider.addEventListener("focusin", stop);
+    slider.addEventListener("touchstart", stop, { passive: true });
+
+    paintDots();
+    start();
+  }
+
+  /* ---------- Residential calculator ---------- */
+  function initResidentialCalc(root) {
+    const resForm = root.querySelector("#dk-res-form");
+    if (!resForm) return;
+
+    resForm.addEventListener("submit", e => {
+      e.preventDefault();
+      const svcId = root.querySelector("#dk-res-service").value;
+      const areaRaw = root.querySelector("#dk-res-sqft").value.trim();
+      const bathRaw = root.querySelector("#dk-res-baths").value.trim();
+      const area = Number(areaRaw);
+      const baths = Number(bathRaw);
+      const err = root.querySelector("#dk-res-error");
+      const out = root.querySelector("#dk-res-out");
+      err.style.display = "none";
+
+      if (!svcId) {
+        err.textContent = "Please choose a cleaning service.";
+        err.style.display = "block";
+        return;
+      }
+      if (svcId === "post" || (Number.isSafeInteger(area) && area > 3000)) {
+        out.style.display = "block";
+        root.querySelector("#dk-res-label").textContent = "PERSONALIZED QUOTE REQUIRED";
+        root.querySelector("#dk-res-price").textContent = "Request a Quote";
+        root.querySelector("#dk-res-note").textContent = "Post-renovation cleans and homes over 3,000 sq. ft. require a custom scope quote.";
+        return;
+      }
+      if (!areaRaw || !Number.isSafeInteger(area) || area <= 0) {
+        err.textContent = "Enter a valid square footage greater than 0.";
+        err.style.display = "block";
+        return;
+      }
+      if (!bathRaw || !Number.isFinite(baths) || baths < 0 || !Number.isInteger(baths * 2)) {
+        err.textContent = "Enter bathrooms in 0.5 increments (e.g., 1, 1.5, 2).";
+        err.style.display = "block";
+        return;
+      }
+      const price = calcResidential(svcId, area, baths);
+      out.style.display = "block";
+      root.querySelector("#dk-res-label").textContent = "ESTIMATED PRICE PER VISIT (EXCL. HST)";
+      root.querySelector("#dk-res-price").textContent = new Intl.NumberFormat("en-CA", { style: "currency", currency: "CAD" }).format(price) + " + HST";
+      root.querySelector("#dk-res-note").textContent = "Final price is confirmed based on home condition and requested scope.";
+    });
+  }
+
+  /* ---------- Commercial calculator ---------- */
+  function initCommercialCalc(root) {
+    const comForm = root.querySelector("#dk-com-form");
+    const propSel = root.querySelector("#dk-com-prop");
+    const freqSel = root.querySelector("#dk-com-freq");
+    if (!comForm || !propSel || !freqSel) return;
+
+    propSel.innerHTML = COM_RATES.properties.map(p => `<option value="${p.id}">${p.name}</option>`).join("");
+    freqSel.innerHTML = COM_RATES.frequencies.map((f, idx) => `<option value="${f.id}" ${idx === 2 ? "selected" : ""}>${f.label}</option>`).join("");
+
+    comForm.addEventListener("submit", e => {
+      e.preventDefault();
+      const raw = root.querySelector("#dk-com-sqft").value.trim().replace(/,/g, "");
+      const err = root.querySelector("#dk-com-error");
+      const out = root.querySelector("#dk-com-out");
+      err.style.display = "none";
+
+      if (!/^\d+(?:\.\d{1,2})?$/.test(raw) || Number(raw) <= 0) {
+        err.textContent = "Enter a valid cleanable square footage greater than 0.";
+        err.style.display = "block";
+        return;
+      }
+      const parts = raw.split(".");
+      const areaHundredths = BigInt(parts[0]) * 100n + BigInt((parts[1] || "").padEnd(2, "0"));
+      const prop = COM_RATES.properties.find(p => p.id === propSel.value);
+      const fIdx = freqSel.selectedIndex;
+      const freq = COM_RATES.frequencies[fIdx];
+      const rateParts = prop.rates[fIdx].split(".");
+      const rateUnits = BigInt(rateParts[0]) * 100000n + BigInt((rateParts[1] || "").padEnd(5, "0"));
+      let beforeCents = (areaHundredths * rateUnits + 50000n) / 100000n;
+      const minApplied = beforeCents < BigInt(COM_RATES.minimumCents);
+      if (minApplied) beforeCents = BigInt(COM_RATES.minimumCents);
+      const taxCents = (beforeCents * 13n + 50n) / 100n;
+      const totalCents = beforeCents + taxCents;
+      const fmt = c => new Intl.NumberFormat("en-CA", { style: "currency", currency: "CAD" }).format(Number(c) / 100);
+
+      out.style.display = "block";
+      root.querySelector("#dk-com-meta").textContent = `${prop.name} · ${Number(raw).toLocaleString("en-CA")} sq. ft. · ${freq.label}`;
+      root.querySelector("#dk-com-total").textContent = `${fmt(totalCents)} incl. HST / visit`;
+      root.querySelector("#dk-com-sub").textContent = `${fmt(beforeCents)} before HST + ${fmt(taxCents)} HST${minApplied ? " ($180 minimum applied)" : ""}`;
+    });
+  }
+
+  /* ---------- Contact form ----------
+     NOTE FOR THE DEVELOPER: this is the redesigned markup only. It does not
+     post anywhere yet. To keep LSD's leads flowing into GoHighLevel, either
+     (a) rebuild these same fields inside the GHL form builder and style it
+     there, or (b) point the form at your GHL inbound webhook / form endpoint.
+     Until one of those is wired up, swap this section for the iframe embed
+     that is commented out directly beneath it in contact.html. */
+  function initContactForm(root) {
+    const form = root.querySelector("#lsd-contact-form");
+    if (!form) return;
+    const status = root.querySelector("#lsd-form-status");
+
+    form.addEventListener("submit", e => {
+      e.preventDefault();
+      if (!form.reportValidity()) return;
+      if (status) {
+        status.style.display = "block";
+        status.textContent = "Thanks — your request is ready to send. (Connect this form to your GoHighLevel endpoint to start receiving submissions.)";
+        status.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    });
+  }
+
+  /* ---------- Boot ---------- */
+  function init() {
+    const root = document.getElementById("lsd-dark-page");
+    if (!root || root.dataset.ready) return;
+    root.dataset.ready = "1";
+
+    initHeader(root);
+    initHeroVideo(root);
+    initGallery(root);
+    initLogoMarquee(root);
+    initReviewSlider(root);
+    initResidentialCalc(root);
+    initCommercialCalc(root);
+    initContactForm(root);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init, { once: true });
+  } else {
+    init();
+  }
+  document.addEventListener("hydrationDone", init);
+})();
+
+</script>

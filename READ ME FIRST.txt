@@ -1,0 +1,67 @@
+LSD CLEANERS — HOW TO PUT THIS INTO GOHIGHLEVEL
+================================================
+
+You have two options. Option A is simplest. Option B is better if you
+expect to keep tweaking the design.
+
+
+OPTION A — ONE BLOCK PER PAGE  (recommended, no settings to touch)
+------------------------------------------------------------------
+Each ghl-*.html file is COMPLETELY self-contained: styles, markup and
+scripts all in one paste. Nothing links to anything else.
+
+1. In your funnel/website, create 6 pages (steps) with these paths:
+
+      /            ->  ghl-1-home.html
+      /cleaning    ->  ghl-2-cleaning.html
+      /pricing     ->  ghl-3-pricing.html
+      /gallery     ->  ghl-4-before-after.html
+      /faqs        ->  ghl-5-faqs.html
+      /contact     ->  ghl-6-contact.html
+
+   The paths must match exactly, or the nav links will 404.
+   If you want different paths, find-and-replace them in all 6 files.
+
+2. Open a page in the builder. Delete the existing content.
+
+3. Add one Row > one Column > a "Custom JS/HTML" element.
+
+4. Open the element's code editor, paste the WHOLE matching file in,
+   and save. Paste everything including the <style> and <script> tags.
+
+5. Repeat for each page, then Save + Publish.
+
+Note: each file carries its own copy of the CSS, so if you later change
+a colour or spacing you have to change it in all 6. If that bothers you,
+use Option B.
+
+
+OPTION B — SHARED CSS/JS, MARKUP PER PAGE  (easier to maintain)
+----------------------------------------------------------------
+1. Funnel/Website Settings > Head Tracking Code:
+      paste the contents of  shared-head-code.html
+
+2. Funnel/Website Settings > Footer Tracking Code:
+      paste the contents of  shared-footer-code.html
+
+3. On each page, paste the matching file from the body-only/ folder
+   into a Custom JS/HTML element.
+
+Now the design lives in one place and each page only holds its markup.
+
+
+THINGS TO CHECK AFTER PASTING
+------------------------------
+- The hero video should autoplay MUTED with an unmute button bottom-right.
+- The logo strip should scroll by itself; reviews should slide.
+- On the Pricing page both calculators should return numbers.
+- Test on a real phone, not just the builder preview — GHL's preview
+  does not always reflect the live mobile layout.
+
+STILL TO DO (see the chat notes)
+---------------------------------
+- The contact form does not submit yet. Either rebuild its fields in the
+  GHL form builder, or point it at your GHL webhook. The original iframe
+  embed is left commented out in the Contact file as a fallback.
+- The "Why Trust Us" section holds placeholder copy until the client
+  sends the PDF.
